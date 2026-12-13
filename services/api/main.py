@@ -1187,6 +1187,14 @@ def _ai_regen_all(repo_id: str) -> dict:
         else:
             store.toggle_hidden(repo_id, file_key, hidden=False, table=table)
 
+    # The agent guidance (CLAUDE.md / AGENTS.md) tells an agent which files to read, so it is
+    # written only once visibility is settled. Generated in the loop above, it saw every row a
+    # fresh store had just created as visible — the empty policy and insight files included,
+    # hidden a moment later — and sent agents to `.codekg/policies/active.md`, which publish
+    # never writes. A CI scan always starts from a fresh store, so it did this every time.
+    for file_key in ("claude_md", "agents_md"):
+        results[file_key] = _ai_regen_file(repo_id, file_key)
+
     # Index last — only references non-hidden files
     # Pull recent commits for the index recent-changes section
     import subprocess as _sp2
