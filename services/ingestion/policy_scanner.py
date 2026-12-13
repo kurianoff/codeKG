@@ -707,7 +707,7 @@ def _policy_apex_soql_in_loop(driver: Driver, repo_id: str) -> list[dict]:
         MATCH (c:Class {repo_id: $rid})-[:HAS_METHOD]->(m:Method)
         WHERE EXISTS {
             MATCH (m)-[:CALLS]->(q)
-            WHERE q.target CONTAINS 'QUERIES' OR type(q) = 'QUERIES'
+            WHERE q.target CONTAINS 'QUERIES'
         }
         OR EXISTS {
             MATCH (m)-[e:CALLS]->()
