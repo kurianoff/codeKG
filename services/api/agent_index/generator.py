@@ -1657,6 +1657,17 @@ def generate_claude_md_snippet(repo_id: str, visible_keys: set | None = None) ->
     return f"{_CODEKG_SECTION_START}\n{body}\n{_CODEKG_SECTION_END}"
 
 
+def _shell_note(lines: list[str]) -> str:
+    """The no-MCP reading list in AGENTS.md. Built from the files the bundle holds: a fixed list
+    told agents to read `.codekg/policies/active.md` in every repository without policies."""
+    return "\n".join([
+        "### CodeKG index files (no MCP required)",
+        "All intelligence is pre-computed into `.codekg/` — just read the files directly.",
+        "No tool calls needed to navigate the codebase:",
+        *lines,
+    ])
+
+
 def generate_agents_md_snippet(repo_id: str, visible_keys: set | None = None) -> str:
     """Same as generate_claude_md_snippet but omits MCP tool references (Codex has no MCP)."""
     # Reuse the claude_md body — it contains no MCP calls in the static text.
@@ -1706,14 +1717,11 @@ def generate_agents_md_snippet(repo_id: str, visible_keys: set | None = None) ->
         br_steps.append("If you skip these, you will write code that conflicts with existing patterns.")
         before_task = "\n".join(br_steps)
 
-        shell_note = textwrap.dedent("""
-        ### CodeKG index files (no MCP required)
-        All intelligence is pre-computed into `.codekg/` — just read the files directly.
-        No tool calls needed to navigate the codebase:
-        - **Read `.codekg/INDEX.md`** first — it lists every available file
-        - **Read `.codekg/modules/combined.md`** — complete class and method detail
-        - **Read `.codekg/policies/active.md`** — architectural rules
-        """).strip()
+        shell_note = _shell_note([
+            "- **Read `.codekg/INDEX.md`** first — it lists every available file",
+            "- **Read `.codekg/modules/combined.md`** — complete class and method detail",
+        ] + (["- **Read `.codekg/policies/active.md`** — architectural rules"]
+             if _has("policies/active") else []))
     else:
         index_mode_note = textwrap.dedent(f"""
         ### Index mode: **per-module** (repo LOC {total_loc} — separate files per module)
@@ -1751,15 +1759,13 @@ def generate_agents_md_snippet(repo_id: str, visible_keys: set | None = None) ->
         br_steps.append("If you skip these, you will write code that conflicts with existing patterns.")
         before_task = "\n".join(br_steps)
 
-        shell_note = textwrap.dedent("""
-        ### CodeKG index files (no MCP required)
-        All intelligence is pre-computed into `.codekg/` — just read the files directly.
-        No tool calls needed to navigate the codebase:
-        - **Read `.codekg/INDEX.md`** first — it lists every available file
-        - **Read `.codekg/modules/<name>.md`** — class and method detail per module
-        - **Read `.codekg/policies/active.md`** — architectural rules
-        - **Read `.codekg/architecture/hotspots.md`** — before touching high-blast-radius files
-        """).strip()
+        shell_note = _shell_note([
+            "- **Read `.codekg/INDEX.md`** first — it lists every available file",
+            "- **Read `.codekg/modules/<name>.md`** — class and method detail per module",
+        ] + (["- **Read `.codekg/policies/active.md`** — architectural rules"]
+             if _has("policies/active") else [])
+          + (["- **Read `.codekg/architecture/hotspots.md`** — before touching high-blast-radius files"]
+             if _has("architecture/hotspots") else []))
 
     module_list = "\n".join(
         f"- `{m['id']}`" + (f" — {m['name']}" if m.get("name") else "")

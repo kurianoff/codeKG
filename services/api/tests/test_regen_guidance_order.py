@@ -78,3 +78,19 @@ def test_guidance_names_only_files_that_survive_the_empty_file_hiding(monkeypatc
         content = fake.rows[key]["content"]
         assert "policies/active" not in content, content
         assert ".codekg/architecture/modules.md" in content
+
+
+def test_agents_md_names_policies_only_when_the_bundle_has_them(monkeypatch):
+    """AGENTS.md's no-MCP list named `.codekg/policies/active.md` unconditionally."""
+    monkeypatch.setattr(gen, "run_query", lambda *a, **k: [{"id": "app", "name": "app"}])
+    monkeypatch.setattr(gen, "get_repo_total_loc", lambda repo_id: 500_000)
+    without = gen.generate_agents_md_snippet("r", visible_keys={"architecture/modules"})
+    assert "policies/active" not in without and "architecture/hotspots" not in without
+    with_both = gen.generate_agents_md_snippet(
+        "r", visible_keys={"architecture/modules", "policies/active", "architecture/hotspots"}
+    )
+    assert "`.codekg/policies/active.md`" in with_both
+    assert "`.codekg/architecture/hotspots.md`" in with_both
+    monkeypatch.setattr(gen, "get_repo_total_loc", lambda repo_id: 100)
+    small = gen.generate_agents_md_snippet("r", visible_keys=set())
+    assert "policies/active" not in small and "modules/combined.md" in small
